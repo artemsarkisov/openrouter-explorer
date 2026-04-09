@@ -745,39 +745,174 @@ def main():
             print("\n" + "-"*80)
             print("Multi-Model Text Comparison")
             print("-"*80)
-            print("Enter your inputs below (press Enter to skip any field)")
-            print("At least one field must be provided.")
+            print("Choose input method:")
+            print("  1. Manual input (for short text)")
+            print("  2. Load from file (recommended for long text)")
+            print("  3. Use system editor (opens default editor)")
             print("-"*80)
 
-            system_prompt = input("\nSystem Prompt (optional): ").strip()
-            task = input("Task (optional): ").strip()
+            input_method = input("\nSelect input method (1-3, or CANCEL): ").strip()
+            if input_method.upper() == "CANCEL":
+                print("\n❌ Operation cancelled.")
+                continue
 
-            print("\nText (optional, multi-line supported):")
-            print("(Enter your text, then press Enter twice to finish)")
-            text_lines = []
-            empty_count = 0
-            while empty_count < 1:
-                line = input()
-                if line.strip():
-                    text_lines.append(line)
+            try:
+                system_prompt = None
+                task = None
+                text = None
+
+                if input_method == "1":
+                    # Manual input
+                    print("\n" + "-"*80)
+                    print("Enter your inputs below (press Enter to skip any field)")
+                    print("At least one field must be provided.")
+                    print("💡 Tip: Type 'CANCEL' at any prompt to cancel")
+                    print("-"*80)
+
+                    system_prompt = input("\nSystem Prompt (optional): ").strip()
+                    if system_prompt.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    task = input("Task (optional): ").strip()
+                    if task.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    print("\nText (optional, multi-line supported):")
+                    print("(Enter your text, then press Enter twice to finish)")
+                    print("(Type 'CANCEL' on a new line to cancel)")
+                    text_lines = []
                     empty_count = 0
+                    while empty_count < 2:
+                        line = input()
+                        if line.strip().upper() == "CANCEL":
+                            print("\n❌ Operation cancelled.")
+                            text_lines = []
+                            break
+                        if line.strip():
+                            text_lines.append(line)
+                            empty_count = 0
+                        else:
+                            empty_count += 1
+
+                    if not text_lines and empty_count == 0:
+                        continue
+
+                    text = "\n".join(text_lines).strip()
+
+                elif input_method == "2":
+                    # File input
+                    print("\n" + "-"*80)
+                    print("Load from file")
+                    print("-"*80)
+
+                    system_prompt = input("\nSystem Prompt (optional): ").strip()
+                    if system_prompt.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    task = input("Task (optional): ").strip()
+                    if task.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    file_path = input("\nText file path (or CANCEL): ").strip()
+                    if file_path.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    if file_path:
+                        try:
+                            # Expand user path
+                            import os
+                            file_path = os.path.expanduser(file_path)
+
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                text = f.read().strip()
+                            print(f"✓ Loaded {len(text)} characters from file")
+                        except FileNotFoundError:
+                            print(f"\n❌ Error: File not found: {file_path}")
+                            continue
+                        except Exception as e:
+                            print(f"\n❌ Error reading file: {e}")
+                            continue
+
+                elif input_method == "3":
+                    # Editor input
+                    import tempfile
+                    import subprocess
+                    import os
+
+                    print("\n" + "-"*80)
+                    print("Use system editor")
+                    print("-"*80)
+
+                    system_prompt = input("\nSystem Prompt (optional): ").strip()
+                    if system_prompt.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    task = input("Task (optional): ").strip()
+                    if task.upper() == "CANCEL":
+                        print("\n❌ Operation cancelled.")
+                        continue
+
+                    print("\nOpening editor for text input...")
+                    print("(Save and close the editor when done)")
+
+                    # Create a temporary file
+                    with tempfile.NamedTemporaryFile(mode='w+', suffix='.txt', delete=False) as tmp:
+                        tmp.write("# Enter your text below (delete this line)\n\n")
+                        tmp_path = tmp.name
+
+                    try:
+                        # Get editor from environment or use default
+                        editor = os.environ.get('EDITOR', 'nano')
+                        subprocess.call([editor, tmp_path])
+
+                        # Read the content
+                        with open(tmp_path, 'r', encoding='utf-8') as f:
+                            text = f.read()
+
+                        # Remove the instruction line if it's still there
+                        if text.startswith("# Enter your text below"):
+                            lines = text.split('\n', 1)
+                            text = lines[1] if len(lines) > 1 else ""
+
+                        text = text.strip()
+
+                        if text:
+                            print(f"✓ Loaded {len(text)} characters from editor")
+                        else:
+                            print("⚠ No text entered in editor")
+                    finally:
+                        # Clean up temp file
+                        try:
+                            os.unlink(tmp_path)
+                        except:
+                            pass
                 else:
-                    empty_count += 1
-            text = "\n".join(text_lines).strip()
+                    print("\n❌ Invalid input method.")
+                    continue
 
-            # Convert empty strings to None
-            system_prompt = system_prompt if system_prompt else None
-            task = task if task else None
-            text = text if text else None
+                # Convert empty strings to None
+                system_prompt = system_prompt if system_prompt else None
+                task = task if task else None
+                text = text if text else None
 
-            if any([system_prompt, task, text]):
-                explorer.compare_models_for_text(
-                    system_prompt=system_prompt,
-                    task=task,
-                    text=text
-                )
-            else:
-                print("\n❌ Error: At least one field must be provided.")
+                if any([system_prompt, task, text]):
+                    explorer.compare_models_for_text(
+                        system_prompt=system_prompt,
+                        task=task,
+                        text=text
+                    )
+                else:
+                    print("\n❌ Error: At least one field must be provided.")
+
+            except KeyboardInterrupt:
+                print("\n\n❌ Operation cancelled by user (Ctrl+C).")
+                continue
 
         else:
             print("Invalid choice. Please try again.")
